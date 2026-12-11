@@ -4,9 +4,9 @@ from time import monotonic
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from clique import verificar
+from main import validar_instancia
 from oraculos import resolver_clique, resolver_sat
-from validar_experimento import validar_instancia
+from verificadores import verificador_clique
 
 
 INSTANCIAS = Path(__file__).resolve().parents[1] / "instancias"
@@ -27,7 +27,7 @@ class TestOraculos(TestCase):
                         solucao = resolver_clique(instancia, monotonic() + 1)
                         self.assertEqual(solucao is not None, esperado)
                         if esperado:
-                            self.assertTrue(verificar(instancia, solucao))
+                            self.assertTrue(verificador_clique(instancia, solucao))
 
     def test_formula_vazia_retorna_certificado_vazio(self):
         self.assertEqual(resolver_sat(0, [], monotonic() + 1), {})
@@ -39,18 +39,18 @@ class TestExperimento(TestCase):
         ida = Mock(return_value=[0, 1])
         atribuicao = {1: True}
         volta = Mock(return_value=atribuicao)
-        avaliar = Mock(return_value=True)
+        avaliar_atribuicao = Mock(return_value=True)
 
-        linha = validar_instancia(INSTANCIAS / "caso_01.cnf", 1, reduzir, ida, volta, avaliar)
+        linha = validar_instancia(INSTANCIAS / "caso_01.cnf", 1, reduzir, ida, volta, avaliar_atribuicao)
 
         self.assertEqual(linha["resultado"], "OK")
         n, clausulas, instancia, certificado = volta.call_args.args
         self.assertIs(instancia, reduzir.return_value)
         self.assertEqual(set(certificado), {1, 2})
-        avaliar.assert_called_once_with(n, clausulas, atribuicao)
+        avaliar_atribuicao.assert_called_once_with(n, clausulas, atribuicao)
 
     def test_timeout_do_sat_nao_impede_as_verificacoes_de_clique(self):
-        with patch("validar_experimento.resolver_sat", side_effect=TimeoutError):
+        with patch("main.resolver_sat", side_effect=TimeoutError):
             linha = validar_instancia(
                 INSTANCIAS / "caso_01.cnf", 1, Mock(return_value=(1, [], 1)),
                 Mock(), Mock(), Mock(return_value=True),
@@ -64,7 +64,7 @@ class TestExperimento(TestCase):
 
     def test_certificado_invalido_do_oraculo_nao_chega_a_volta(self):
         volta = Mock()
-        with patch("validar_experimento.resolver_clique", return_value=[0, 0]):
+        with patch("main.resolver_clique", return_value=[0, 0]):
             linha = validar_instancia(
                 INSTANCIAS / "caso_01.cnf", 1, Mock(return_value=(2, [(0, 1)], 2)),
                 Mock(return_value=[0, 1]), volta, Mock(),

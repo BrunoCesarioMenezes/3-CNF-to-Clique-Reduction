@@ -49,8 +49,5 @@ def gerar_conjunto(diretorio, semente):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--saida", type=Path, default=Path("instancias"))
-    parser.add_argument("--semente", type=int, default=SEMENTE_PADRAO)
-    argumentos = parser.parse_args()
-    gerar_conjunto(argumentos.saida, argumentos.semente)
+    saida = Path("instancias")
+    gerar_conjunto(saida, SEMENTE_PADRAO)

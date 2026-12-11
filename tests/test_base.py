@@ -2,9 +2,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from clique import verificar
 from gerar_testes import SEMENTE_PADRAO, TAMANHOS, gerar_conjunto
-from tres_cnf import carregar_instancia
+from leitor_instancias import carregar_instancia
+from verificadores import verificador_clique
 
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -47,13 +47,13 @@ class TestVerificador(TestCase):
         self.instancia = (4, [(1, 0), (0, 2), (2, 1)], 2)
 
     def test_aceita_clique_de_tamanho_k(self):
-        self.assertTrue(verificar(self.instancia, [1, 0]))
+        self.assertTrue(verificador_clique(self.instancia, [1, 0]))
 
     def test_aceita_clique_maior_que_k(self):
-        self.assertTrue(verificar(self.instancia, [2, 1, 0]))
+        self.assertTrue(verificador_clique(self.instancia, [2, 1, 0]))
 
     def test_aceita_clique_vazia_quando_k_e_zero(self):
-        self.assertTrue(verificar((0, [], 0), []))
+        self.assertTrue(verificador_clique((0, [], 0), []))
 
     def test_rejeita_certificados_invalidos(self):
         certificados = {
@@ -66,7 +66,7 @@ class TestVerificador(TestCase):
         }
         for descricao, certificado in certificados.items():
             with self.subTest(descricao=descricao):
-                self.assertFalse(verificar(self.instancia, certificado))
+                self.assertFalse(verificador_clique(self.instancia, certificado))
 
 
 class TestConjunto(TestCase):

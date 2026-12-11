@@ -1,17 +1,16 @@
 """Compara 3-SAT com Clique e verifica as duas traduções de certificados."""
 
-import argparse
 import csv
-from importlib import import_module
-from math import isfinite
 from pathlib import Path
 import sys
 from time import monotonic
 
-from clique import verificar
+from leitor_instancias import carregar_instancia
 from oraculos import resolver_clique, resolver_sat
-from tres_cnf import carregar_instancia
+from verificadores import verificador_clique, verificador_trescnf
+from reducao import reduzir, ida, volta
 
+LIMITE_PADRAO = 100
 
 COLUNAS = (
     "arquivo", "variaveis", "clausulas", "sat", "clique", "concordancia",
@@ -30,7 +29,7 @@ def resolver_com_limite(solucionador, argumentos, limite, sim, nao):
     return (nao if certificado is None else sim), certificado
 
 
-def validar_instancia(arquivo, limite, reduzir, ida, volta, avaliar):
+def validar_instancia(arquivo, limite, reduzir, ida, volta, avaliar_atribuicao):
     n, clausulas = carregar_instancia(arquivo)
     sat, atribuicao = resolver_com_limite(resolver_sat, (n, clausulas), limite, "SAT", "UNSAT")
     instancia = reduzir((n, clausulas))
@@ -43,14 +42,18 @@ def validar_instancia(arquivo, limite, reduzir, ida, volta, avaliar):
     volta_valida = None
 
     if atribuicao is not None:
-        ida_valida = verificar(instancia, ida(n, clausulas, instancia, atribuicao))
+        solucao_ida = ida(n, clausulas, instancia, atribuicao)
+        ida_valida = verificador_clique(instancia, solucao_ida)
+
     if solucao is not None:
-        certificado_valido = verificar(instancia, solucao)
+        certificado_valido = verificador_clique(instancia, solucao)
+
         if certificado_valido:
             atribuicao_reconstruida = volta(n, clausulas, instancia, solucao)
-            volta_valida = avaliar(n, clausulas, atribuicao_reconstruida) is True
+            volta_valida = avaliar_atribuicao(n, clausulas, atribuicao_reconstruida) is True
 
     verificacoes = (concordancia, ida_valida, certificado_valido, volta_valida)
+
     if any(resultado is False for resultado in verificacoes):
         resultado = "FALHA"
     elif inconclusivo:
@@ -78,45 +81,22 @@ def registrar(verificacao):
     return "OK" if verificacao else "FALHA"
 
 
-def carregar_funcoes(modulo, nomes):
-    try:
-        funcoes = import_module(modulo)
-    except ModuleNotFoundError as erro:
-        if erro.name == modulo or modulo.startswith(f"{erro.name}."):
-            raise ValueError(f"Módulo '{modulo}' ausente.") from erro
-        raise
-    implementacoes = tuple(getattr(funcoes, nome, None) for nome in nomes)
-    faltantes = [nome for nome, funcao in zip(nomes, implementacoes) if not callable(funcao)]
-    if faltantes:
-        raise ValueError(f"Funções ausentes em '{modulo}' ({', '.join(faltantes)}).")
-    return implementacoes
-
-
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--instancias", type=Path, default=Path("instancias"))
-    parser.add_argument("--limite", type=float, default=5, help="segundos por oráculo e fórmula")
-    parser.add_argument("--reducao", default="reducao", help="módulo com reduzir, ida e volta")
-    parser.add_argument("--avaliador", default="avaliador", help="módulo com avaliar")
-    argumentos = parser.parse_args()
+    caminho_padrao_instancias = Path("instancias")
 
-    if not isfinite(argumentos.limite) or argumentos.limite <= 0:
-        parser.error("--limite deve ser um número positivo e finito")
-    arquivos = sorted(argumentos.instancias.glob("*.cnf"))
+    arquivos = sorted(caminho_padrao_instancias.glob("*.cnf"))
+
     if not arquivos:
-        parser.error(f"Nenhum arquivo .cnf encontrado em '{argumentos.instancias}'.")
-    try:
-        reduzir, ida, volta = carregar_funcoes(argumentos.reducao, ("reduzir", "ida", "volta"))
-        (avaliar,) = carregar_funcoes(argumentos.avaliador, ("avaliar",))
-    except ValueError as erro:
-        parser.error(str(erro))
+        print(f"Nenhum arquivo .cnf encontrado em '{caminho_padrao_instancias}'.", file=sys.stderr)
+        return 1
 
     saida = csv.DictWriter(sys.stdout, fieldnames=COLUNAS, lineterminator="\n")
     saida.writeheader()
     resultados_sat = set()
     houve_falha = False
+
     for arquivo in arquivos:
-        resultado = validar_instancia(arquivo, argumentos.limite, reduzir, ida, volta, avaliar)
+        resultado = validar_instancia(arquivo, LIMITE_PADRAO, reduzir, ida, volta, verificador_trescnf)
         saida.writerow(resultado)
         resultados_sat.add(resultado["sat"])
         houve_falha |= resultado["resultado"] != "OK"
@@ -125,6 +105,7 @@ def main():
         print("O conjunto precisa de pelo menos 10 fórmulas e de resultados SAT e UNSAT.",
               file=sys.stderr)
         houve_falha = True
+
     return int(houve_falha)
 
 

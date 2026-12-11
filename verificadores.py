@@ -1,9 +1,9 @@
-"""Verificação de certificados do problema Clique."""
+"""Verificação de certificados de Clique e de 3-SAT."""
 
 from itertools import combinations
 
 
-def verificar(instancia, solucao):
+def verificador_clique(instancia, solucao):
     """Verifica se a lista de vértices forma uma clique de tamanho pelo menos k.
 
     Para s vértices no certificado e e arestas no grafo, validar a faixa
@@ -30,3 +30,22 @@ def verificar(instancia, solucao):
 
     arestas_normalizadas = {(min(u, v), max(u, v)) for u, v in arestas}
     return all(par in arestas_normalizadas for par in combinations(sorted(vertices), 2))
+
+
+def verificador_trescnf(n, clausulas, atribuicao):
+    """Retorna se a atribuição booleana completa satisfaz a fórmula."""
+    if not isinstance(atribuicao, dict) or len(atribuicao) != n:
+        return False
+    if any(
+        type(variavel) is not int or not 1 <= variavel <= n or type(valor) is not bool
+        for variavel, valor in atribuicao.items()
+    ):
+        return False
+
+    literais_verdadeiros = {
+        variavel if valor else -variavel for variavel, valor in atribuicao.items()
+    }
+    return all(
+        any(literal in literais_verdadeiros for literal in clausula)
+        for clausula in clausulas
+    )

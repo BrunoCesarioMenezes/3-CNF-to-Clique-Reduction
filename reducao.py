@@ -1,8 +1,5 @@
 """Redução de 3-SAT para Clique e traduções entre certificados."""
 
-from clique import verificar
-
-
 def numero_vertice(indice_clausula, posicao_literal):
     return 3 * indice_clausula + posicao_literal
 
@@ -34,6 +31,12 @@ def reduzir(instancia):
     return 3 * m, arestas, m
 
 
+def conferir_dimensoes(instancia, total_clausulas):
+    nv, _, k = instancia
+    if nv != 3 * total_clausulas or k != total_clausulas:
+        raise ValueError("A instância deve ter três vértices por cláusula e k igual ao número de cláusulas.")
+
+
 def ida(n, clausulas, instancia, atribuicao):
     """Traduz uma atribuição satisfatória em uma clique da instância reduzida.
 
@@ -45,10 +48,10 @@ def ida(n, clausulas, instancia, atribuicao):
     cada par de vértices escolhidos. A clique resultante tem m vértices,
     exatamente o limiar k da instância. Se m = 0, a clique vazia atende k = 0.
 
-    A função confere se a atribuição cobre as n variáveis e usa verificar
-    para validar a clique na instância recebida. Com e arestas, o tempo
-    médio é O(1 + n + e + m²), com m vértices na saída.
+    A função confere as dimensões da instância e se a atribuição cobre
+    as n variáveis. O tempo médio é O(1 + n + m), com m vértices na saída.
     """
+    conferir_dimensoes(instancia, len(clausulas))
     if not isinstance(atribuicao, dict) or len(atribuicao) != n or any(
         type(variavel) is not int or not 1 <= variavel <= n or type(valor) is not bool
         for variavel, valor in atribuicao.items()
@@ -63,8 +66,6 @@ def ida(n, clausulas, instancia, atribuicao):
                 break
         else:
             raise ValueError(f"A atribuição não satisfaz a cláusula {indice + 1}.")
-    if not verificar(instancia, solucao):
-        raise ValueError("A clique construída não é válida para a instância recebida.")
     return solucao
 
 
@@ -83,12 +84,11 @@ def volta(n, clausulas, instancia, solucao):
     selecionado verdadeiro, logo a atribuição satisfaz a fórmula. Se m = 0,
     a atribuição inicial já satisfaz a fórmula vazia.
 
-    A função valida a clique na instância recebida antes de decodificá-la.
-    Com e arestas e um certificado válido da redução, o tempo médio é
-    O(1 + n + e + m²), e a saída contém n valores booleanos.
+    A função confere as dimensões da instância e pressupõe que o chamador
+    já verificou a clique. O tempo médio é O(1 + n + m), com n valores
+    booleanos na saída.
     """
-    if not verificar(instancia, solucao):
-        raise ValueError("O certificado não é uma clique válida para a instância recebida.")
+    conferir_dimensoes(instancia, len(clausulas))
 
     atribuicao = dict.fromkeys(range(1, n + 1), False)
     for vertice in solucao:
