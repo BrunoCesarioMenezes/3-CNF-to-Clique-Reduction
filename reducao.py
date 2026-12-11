@@ -1,5 +1,7 @@
 """Redução de 3-SAT para Clique e traduções entre certificados."""
 
+from clique import verificar
+
 
 def numero_vertice(indice_clausula, posicao_literal):
     return 3 * indice_clausula + posicao_literal
@@ -43,9 +45,16 @@ def ida(n, clausulas, instancia, atribuicao):
     cada par de vértices escolhidos. A clique resultante tem m vértices,
     exatamente o limiar k da instância. Se m = 0, a clique vazia atende k = 0.
 
-    Com acessos à atribuição em tempo constante, a função testa até 3m
-    literais e usa O(1 + m) tempo, com m vértices na saída.
+    A função confere se a atribuição cobre as n variáveis e usa verificar
+    para validar a clique na instância recebida. Com e arestas, o tempo
+    médio é O(1 + n + e + m²), com m vértices na saída.
     """
+    if not isinstance(atribuicao, dict) or len(atribuicao) != n or any(
+        type(variavel) is not int or not 1 <= variavel <= n or type(valor) is not bool
+        for variavel, valor in atribuicao.items()
+    ):
+        raise ValueError("A atribuição deve associar um booleano a cada variável de 1 a n.")
+
     solucao = []
     for indice, clausula in enumerate(clausulas):
         for posicao, literal in enumerate(clausula):
@@ -54,6 +63,8 @@ def ida(n, clausulas, instancia, atribuicao):
                 break
         else:
             raise ValueError(f"A atribuição não satisfaz a cláusula {indice + 1}.")
+    if not verificar(instancia, solucao):
+        raise ValueError("A clique construída não é válida para a instância recebida.")
     return solucao
 
 
@@ -72,10 +83,13 @@ def volta(n, clausulas, instancia, solucao):
     selecionado verdadeiro, logo a atribuição satisfaz a fórmula. Se m = 0,
     a atribuição inicial já satisfaz a fórmula vazia.
 
-    Com operações de custo constante, inicializar a atribuição custa
-    O(1 + n), e percorrer os m vértices custa O(1 + m). O tempo total é
-    O(1 + n + m), e a saída contém n valores booleanos.
+    A função valida a clique na instância recebida antes de decodificá-la.
+    Com e arestas e um certificado válido da redução, o tempo médio é
+    O(1 + n + e + m²), e a saída contém n valores booleanos.
     """
+    if not verificar(instancia, solucao):
+        raise ValueError("O certificado não é uma clique válida para a instância recebida.")
+
     atribuicao = dict.fromkeys(range(1, n + 1), False)
     for vertice in solucao:
         indice, posicao = divmod(vertice, 3)

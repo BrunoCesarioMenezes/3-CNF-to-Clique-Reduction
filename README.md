@@ -39,6 +39,8 @@ Para uma fórmula com `m` cláusulas, `reduzir` cria três vértices por cláusu
 
 **Complexidade.** A função examina nove pares de literais por par de cláusulas, totalizando `9·m·(m−1)/2` comparações e no máximo esse número de arestas. No modelo de operações de custo constante, tempo e espaço de saída são `O(1 + m²)` e a redução não enumera atribuições. Mesmo contando o custo em bits, os literais e os identificadores de vértices têm comprimento limitado pelo tamanho da entrada DIMACS. Como cada cláusula ocupa pelo menos um símbolo da entrada, o custo é polinomial nesse tamanho.
 
+`ida` confere se a atribuição cobre as `n` variáveis e valida o certificado produzido na instância recebida. `volta` valida o certificado recebido na instância antes de reconstruir a atribuição. Para uma instância reduzida com `e` arestas, ambas levam tempo médio `O(1 + n + e + m²)` incluindo a verificação.
+
 No exemplo DIMACS acima, `reduzir` devolve `(6, [(0, 4), (0, 5), (1, 3), (1, 5), (2, 3), (2, 4), (2, 5)], 2)`. A atribuição `{1: True, 2: True, 3: False, 4: False}` produz a clique `[0, 4]` na ida. A partir da clique `[5, 1]`, a volta produz `{1: False, 2: False, 3: False, 4: True}`, que satisfaz a fórmula. Os dois certificados passam no verificador.
 
 ## Executar o experimento
@@ -66,7 +68,7 @@ Use `--reducao` e `--avaliador` se os módulos tiverem outros nomes, e `--instan
 
 Os 12 casos em [resultados.csv](resultados.csv) foram conclusivos, com cinco segundos por oráculo em Python 3.15.1. Clique e SAT concordaram em todos os casos. Nos seis SAT (`caso_01.cnf` a `caso_06.cnf`), passaram as verificações de ida, do certificado do oráculo de Clique e de volta. Nos seis UNSAT, os dois oráculos retornaram resposta negativa.
 
-Os 18 testes automatizados incluem a reprodução das 12 entradas, a comparação do oráculo de Clique com enumeração direta em todos os grafos simples de quatro vértices e a tradução de volta com um certificado distinto do produzido na ida.
+Os 21 testes automatizados incluem a reprodução das 12 entradas, a comparação do oráculo de Clique com enumeração direta em todos os grafos simples de quatro vértices, a tradução de volta com um certificado distinto do produzido na ida e a rejeição de atribuições incompletas e de certificados incompatíveis com a instância recebida.
 
 `reducao.py`, `avaliador.py`, a prova e o programa de validação foram preparados com Codex. Os estados dos cards e as evidências para a homologação e a auditoria da dupla estão em [requisitos-tp1-3sat-clique.md](requisitos-tp1-3sat-clique.md).
 
@@ -94,6 +96,6 @@ A revisão confrontou as seções 1 a 5 e o Anexo A do `Tp1.pdf` com os nove car
 
 ### Verificações da revisão
 
-- [`tests/test_base.py`](tests/test_base.py) cobre leitor, verificador e reprodução das instâncias. [`tests/test_reducao.py`](tests/test_reducao.py) cobre construção, ida, volta e avaliador. [`tests/test_experimento.py`](tests/test_experimento.py) cobre os oráculos e o fluxo da validação. A suíte passou em 18 testes.
+- [`tests/test_base.py`](tests/test_base.py) cobre leitor, verificador e reprodução das instâncias. [`tests/test_reducao.py`](tests/test_reducao.py) cobre construção, ida, volta e avaliador. [`tests/test_experimento.py`](tests/test_experimento.py) cobre os oráculos e o fluxo da validação. A suíte passou em 21 testes.
 - Além da suíte, a auditoria enumerou os 256 conjuntos de cláusulas possíveis sobre três variáveis, verificou 1.024 traduções de ida e 5.279 de volta e comparou o oráculo de Clique com enumeração direta nos 1.024 grafos simples de cinco vértices, para limiares de 0 a 6.
 - A revisão da linha de comando confirmou as opções de módulos e diretório de instâncias, a reprodução do CSV, o registro de limite atingido e os erros para limite inválido, módulo ausente ou diretório vazio.

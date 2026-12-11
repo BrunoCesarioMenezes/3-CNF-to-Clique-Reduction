@@ -37,6 +37,22 @@ class TestReducao(TestCase):
         self.assertEqual(atribuicao, {1: False, 2: False})
         self.assertTrue(avaliar(2, [], atribuicao))
 
+    def test_ida_rejeita_atribuicao_sem_variavel_declarada(self):
+        atribuicao = {1: True, 2: True, 3: False, 4: False}
+        with self.assertRaisesRegex(ValueError, "cada variável"):
+            ida(5, self.clausulas, self.instancia, atribuicao)
+
+    def test_ida_verifica_a_clique_na_instancia_recebida(self):
+        atribuicao = {1: True, 2: True, 3: False, 4: False}
+        instancia_sem_arestas = (6, [], 2)
+        with self.assertRaisesRegex(ValueError, "A clique construída"):
+            ida(self.n, self.clausulas, instancia_sem_arestas, atribuicao)
+
+    def test_volta_rejeita_certificado_sem_aresta_na_instancia_recebida(self):
+        instancia_sem_arestas = (6, [], 2)
+        with self.assertRaisesRegex(ValueError, "O certificado"):
+            volta(self.n, self.clausulas, instancia_sem_arestas, [0, 4])
+
     def test_avaliador_rejeita_atribuicoes_falsas_e_incompletas(self):
         self.assertFalse(avaliar(4, self.clausulas, {1: False, 2: True, 3: False, 4: True}))
         self.assertFalse(avaliar(4, self.clausulas, {1: True, 2: True}))
